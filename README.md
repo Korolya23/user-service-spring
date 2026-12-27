@@ -1,24 +1,25 @@
-# user-service-spring
+# user-service-spring (monorepo)
 
-REST API для управления пользователями (CRUD) на **Spring Boot 4.2.1** (Java 17).
+Два микросервиса на Spring Boot 4.2.1 (Java 17):
 
-## Стек
-- Java 17, Spring Boot 4.2.1
-- Spring WebMVC, Spring Data JPA (Hibernate 6), Validation, AOP (AspectJ)
-- PostgreSQL 16 (Docker)
-- JUnit 5, Mockito, MockMvc
+- **user-service** (корень, порт 8080) — CRUD пользователей, публикует события в Kafka.
+- **notification-service** (`notification-service/`, порт 8082) — слушает Kafka, отправляет email; отдельный REST API для ручной отправки.
 
-## Паттерны
-- SOLID, DI (constructor injection)
-- Singleton / Prototype (`@Scope`)
-- Factory (`FactoryBean`)
-- Proxy (`@Aspect` LoggingAspect)
-- Template Method (`JdbcTemplate`)
-- Front Controller (`DispatcherServlet`)
-- Adapter (`UserMapper`, `HandlerAdapter`)
-- DAO (`UserRepository extends JpaRepository`)
+## Архитектура
+
+Postman → user-service → Kafka (topic `user-events`) → notification-service → SMTP (Gmail / MailHog)
+user-service также имеет `NotificationClient` (RestClient) для синхронного вызова notification-service.
 
 ## Запуск
+
 ```bash
-docker compose up -d
-mvn spring-boot:run
+# всё в Docker (Gmail App Password)
+MAIL_USERNAME="you@gmail.com" MAIL_PASSWORD="app-password" docker compose up --build -d
+
+# без Gmail — письма в MailHog: http://localhost:8025
+MAIL_HOST=mailhog MAIL_PORT=1025 docker compose --profile dev up --build -d
+
+# только инфраструктура, сервисы локально
+docker compose up -d user-db notification-db kafka
+mvn spring-boot:run                                     # user-service
+(cd notification-service && mvn spring-boot:run)        # notification-service
