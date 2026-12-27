@@ -1,5 +1,6 @@
 package ru.study.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -18,6 +19,10 @@ public class UserCreateRequest {
     @Min(value = 0, message = "Возраст не может быть отрицательным")
     private Integer age;
 
+    // Принимаем и "integrationFlag", и "intagrationFlag" (как на схеме)
+    @JsonAlias({"integrationFlag", "intagrationFlag"})
+    private Boolean integrationFlag = false;
+
     public UserCreateRequest() {}
 
     public String getName() { return name; }
@@ -28,4 +33,7 @@ public class UserCreateRequest {
 
     public Integer getAge() { return age; }
     public void setAge(Integer age) { this.age = age; }
+
+    public Boolean getIntegrationFlag() { return integrationFlag; }
+    public void setIntegrationFlag(Boolean integrationFlag) { this.integrationFlag = integrationFlag; }
 }

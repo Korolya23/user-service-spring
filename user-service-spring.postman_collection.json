@@ -1,17 +1,40 @@
 {
   "info": {
-    "name": "user-service-spring",
+    "name": "user-service-spring (microservices + Kafka)",
+    "description": "Коллекция для проверки user-service (8080) и notification-service (8082)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:8080"
+    },
+    {
+      "key": "notificationUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "userId",
+      "value": "1"
     }
   ],
   "item": [
     {
-      "name": "Create User",
+      "name": "1. Create User (integrationFlag=true → Kafka → Email)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.id) { pm.collectionVariables.set('userId', json.id); }",
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('Response has id', () => pm.expect(json.id).to.be.a('number'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [
@@ -19,39 +42,75 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Иван\",\n  \"email\": \"ivan@test.com\",\n  \"age\": 25\n}"
+          "raw": "{\n  \"name\": \"Иван\",\n  \"email\": \"korolya23fc@gmail.com\",\n  \"age\": 25,\n  \"integrationFlag\": true\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/api/v1/users",
+          "raw": "{{baseUrl}}/users",
           "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "users"]
+          "path": ["users"]
         }
       }
     },
     {
-      "name": "Get User by ID",
+      "name": "1b. Create User (alias intagrationFlag со схемы)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Мария\",\n  \"email\": \"korolya23fc@gmail.com\",\n  \"age\": 30,\n  \"intagrationFlag\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "2. Create User (integrationFlag=false → без письма)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Пётр\",\n  \"email\": \"petr@example.com\",\n  \"age\": 40,\n  \"integrationFlag\": false\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "3. Get User by ID",
       "request": {
         "method": "GET",
         "url": {
-          "raw": "{{baseUrl}}/api/v1/users/1",
+          "raw": "{{baseUrl}}/users/{{userId}}",
           "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "users", "1"]
+          "path": ["users", "{{userId}}"]
         }
       }
     },
     {
-      "name": "Get All Users",
+      "name": "4. Get All Users",
       "request": {
         "method": "GET",
         "url": {
-          "raw": "{{baseUrl}}/api/v1/users",
+          "raw": "{{baseUrl}}/users",
           "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "users"]
+          "path": ["users"]
         }
       }
     },
     {
-      "name": "Update User",
+      "name": "5. Update User",
       "request": {
         "method": "PUT",
         "header": [
@@ -59,23 +118,99 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Иван Обновлённый\",\n  \"email\": \"ivan.new@test.com\",\n  \"age\": 26\n}"
+          "raw": "{\n  \"name\": \"Иван Обновлённый\",\n  \"email\": \"korolya23fc@gmail.com\",\n  \"age\": 26\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/api/v1/users/1",
+          "raw": "{{baseUrl}}/users/{{userId}}",
           "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "users", "1"]
+          "path": ["users", "{{userId}}"]
         }
       }
     },
     {
-      "name": "Delete User",
+      "name": "6. Delete User (Kafka DELETE → Email)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 204', () => pm.response.to.have.status(204));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "DELETE",
         "url": {
-          "raw": "{{baseUrl}}/api/v1/users/1",
+          "raw": "{{baseUrl}}/users/{{userId}}",
           "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "users", "1"]
+          "path": ["users", "{{userId}}"]
+        }
+      }
+    },
+    {
+      "name": "7. Notification API — Manual Email (RestController)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"to\": \"korolya23fc@gmail.com\",\n  \"subject\": \"Ручная проверка notification-service\",\n  \"text\": \"Привет! Это письмо отправлено через REST API /api/notifications/email\"\n}"
+        },
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/email",
+          "host": ["{{notificationUrl}}"],
+          "path": ["api", "notifications", "email"]
+        }
+      }
+    },
+    {
+      "name": "8. Notification API — Sync User Event (Client → Controller)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventType\": \"CREATE\",\n  \"email\": \"korolya23fc@gmail.com\"\n}"
+        },
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/user-event",
+          "host": ["{{notificationUrl}}"],
+          "path": ["api", "notifications", "user-event"]
+        }
+      }
+    },
+    {
+      "name": "9. Validation error (400 Bad Request)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"age\": -5,\n  \"integrationFlag\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "10. Get non-existing user (404)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/users/99999",
+          "host": ["{{baseUrl}}"],
+          "path": ["users", "99999"]
         }
       }
     }
